@@ -1,0 +1,31 @@
+[Unit]
+Description={{DB_TYPE}} Database Server
+After=syslog.target network.target
+
+[Service]
+Type=notify
+
+User={{OS_USER}}
+Group={{OS_GROUP}}
+
+# Location of database directory
+Environment=PGDATA={{DATA_DIR}}
+PIDFile={{DATA_DIR}}/postmaster.pid
+
+# Disable OOM kill on the postmaster only - backends reset their own score
+# to 0 via PG_OOM_ADJUST_* (without these, every backend inherits -1000 and
+# the OOM killer could never pick a runaway query; same as the PGDG unit)
+OOMScoreAdjust=-1000
+Environment=PG_OOM_ADJUST_FILE=/proc/self/oom_score_adj
+Environment=PG_OOM_ADJUST_VALUE=0
+
+ExecStart={{ENGINE_DIR}}/bin/{{EXEC_BIN}} -D ${PGDATA}
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+KillSignal=SIGINT
+
+# Give a reasonable amount of time for the server to start up/shut down
+TimeoutSec=300
+
+[Install]
+WantedBy=multi-user.target
